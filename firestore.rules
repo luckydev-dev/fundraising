@@ -1,0 +1,198 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUpiId(val) {
+      return val is string && val.size() >= 3 && val.size() <= 100 && val.matches('^[a-zA-Z0-9.\\-_]+@[a-zA-Z0-9.\\-]+$');
+    }
+
+    function isValidIsoDate(val) {
+      return val is string && val.size() == 10 && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidQuickAmounts(listVal) {
+      return listVal is list && listVal.size() >= 1 && listVal.size() <= 8 && listVal[0] is number && listVal[0] >= 1 && listVal[0] <= 1000000;
+    }
+
+    function isValidOptionalYoupiUrl(data) {
+      return !('youpiBaseUrl' in data) || (
+        data.youpiBaseUrl is string &&
+        data.youpiBaseUrl.size() <= 240 &&
+        (data.youpiBaseUrl.size() == 0 || data.youpiBaseUrl.matches('^https://[^\\s]+$'))
+      );
+    }
+
+    function isValidHex(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen && val.matches('^[a-f0-9]+$');
+    }
+
+    function isValidAdminAuth(data) {
+      return data.keys().hasAll(['passwordHash', 'salt', 'iterations', 'algorithm', 'updatedAt'])
+        && data.keys().hasOnly(['passwordHash', 'salt', 'iterations', 'algorithm', 'updatedAt'])
+        && isValidHex(data.passwordHash, 64, 128)
+        && isValidHex(data.salt, 32, 64)
+        && data.iterations is number && data.iterations >= 50000 && data.iterations <= 300000
+        && data.algorithm == 'pbkdf2-sha256'
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSettings(data) {
+      return data.keys().hasAll([
+          'upiId', 'payeeName', 'upiNote', 'creatorName',
+          'heroTitle', 'heroSubtitle', 'storyText',
+          'targetAmount', 'totalDays', 'startDate',
+          'quickAmounts', 'shareTemplate', 'thankYouNote',
+          'firstDonorTitle', 'firstDonorNote', 'showFirstDonorProof',
+          'offlineOffsetAmount', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'upiId', 'payeeName', 'upiNote', 'creatorName',
+          'heroTitle', 'heroSubtitle', 'storyText',
+          'targetAmount', 'totalDays', 'startDate',
+          'quickAmounts', 'shareTemplate', 'thankYouNote',
+          'firstDonorTitle', 'firstDonorNote', 'showFirstDonorProof',
+          'offlineOffsetAmount', 'paymentMode', 'youpiBaseUrl',
+          'youpiMerchantKey', 'updatedAt'
+        ])
+        && isValidUpiId(data.upiId)
+        && data.payeeName is string && data.payeeName.size() >= 1 && data.payeeName.size() <= 80
+        && data.upiNote is string && data.upiNote.size() >= 1 && data.upiNote.size() <= 80
+        && data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 80
+        && data.heroTitle is string && data.heroTitle.size() >= 1 && data.heroTitle.size() <= 120
+        && data.heroSubtitle is string && data.heroSubtitle.size() >= 1 && data.heroSubtitle.size() <= 320
+        && data.storyText is string && data.storyText.size() <= 1200
+        && data.targetAmount is number && data.targetAmount >= 100 && data.targetAmount <= 100000000
+        && data.totalDays is number && data.totalDays >= 1 && data.totalDays <= 365
+        && isValidIsoDate(data.startDate)
+        && isValidQuickAmounts(data.quickAmounts)
+        && data.shareTemplate is string && data.shareTemplate.size() >= 1 && data.shareTemplate.size() <= 400
+        && data.thankYouNote is string && data.thankYouNote.size() >= 1 && data.thankYouNote.size() <= 300
+        && data.firstDonorTitle is string && data.firstDonorTitle.size() >= 1 && data.firstDonorTitle.size() <= 80
+        && data.firstDonorNote is string && data.firstDonorNote.size() <= 300
+        && data.showFirstDonorProof is bool
+        && data.offlineOffsetAmount is number && data.offlineOffsetAmount >= 0 && data.offlineOffsetAmount <= 100000000
+        && (!('paymentMode' in data) || data.paymentMode in ['direct_upi', 'youpi_pg'])
+        && isValidOptionalYoupiUrl(data)
+        && (!('youpiMerchantKey' in data) || (data.youpiMerchantKey is string && data.youpiMerchantKey.size() <= 160))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDonation(data) {
+      return data.keys().hasAll([
+          'donorName', 'amount', 'referenceId', 'message',
+          'status', 'dayNumber', 'isFirstDonor', 'proofImageUrl',
+          'dateLabel', 'createdAt', 'confirmedAt'
+        ])
+        && data.keys().hasOnly([
+          'donorName', 'amount', 'referenceId', 'orderId', 'message',
+          'status', 'dayNumber', 'isFirstDonor', 'proofImageUrl',
+          'dateLabel', 'createdAt', 'confirmedAt'
+        ])
+        && data.donorName is string && data.donorName.size() >= 1 && data.donorName.size() <= 80
+        && data.amount is number && data.amount >= 1 && data.amount <= 10000000
+        && data.referenceId is string && data.referenceId.size() >= 4 && data.referenceId.size() <= 64
+        && (!('orderId' in data) || (data.orderId is string && data.orderId.size() <= 64))
+        && data.message is string && data.message.size() <= 280
+        && data.status in ['pending', 'confirmed', 'rejected']
+        && data.dayNumber is number && data.dayNumber >= 1 && data.dayNumber <= 365
+        && data.isFirstDonor is bool
+        && data.proofImageUrl is string && data.proofImageUrl.size() <= 300
+        && data.dateLabel is string && data.dateLabel.size() <= 40
+        && data.createdAt is timestamp
+        && (data.confirmedAt == null || data.confirmedAt is timestamp);
+    }
+
+    // Startup connection check document
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Singleton hashed admin password config (no list, no delete, strict PBKDF2-SHA256 schema)
+    // NOTE: Before sharing publicly, add Firebase Auth (owner UID) to strictly lock writes & admin actions.
+    match /admin_auth/{docId} {
+      allow get: if isValidId(docId) && docId == 'config';
+      allow create: if isValidId(docId)
+        && docId == 'config'
+        && isValidAdminAuth(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(docId)
+        && docId == 'config'
+        && isValidAdminAuth(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'passwordHash', 'salt', 'iterations', 'algorithm', 'updatedAt'
+        ]);
+    }
+
+    // Campaign settings (singleton 'campaign')
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'campaign';
+      allow create: if isValidId(settingId)
+        && settingId == 'campaign'
+        && isValidSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(settingId)
+        && settingId == 'campaign'
+        && isValidSettings(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'upiId', 'payeeName', 'upiNote', 'creatorName',
+          'heroTitle', 'heroSubtitle', 'storyText',
+          'targetAmount', 'totalDays', 'startDate',
+          'quickAmounts', 'shareTemplate', 'thankYouNote',
+          'firstDonorTitle', 'firstDonorNote', 'showFirstDonorProof',
+          'offlineOffsetAmount', 'paymentMode', 'youpiBaseUrl',
+          'youpiMerchantKey', 'updatedAt'
+        ]);
+    }
+
+    // Donations collection (public leaderboard + admin verification)
+    // NOTE: Before sharing publicly, add Firebase Auth and restrict update/delete & pending reads to admin UID.
+    match /donations/{donationId} {
+      allow get: if isValidId(donationId);
+      allow list: if resource.data.status in ['pending', 'confirmed', 'rejected'];
+      allow create: if isValidId(donationId)
+        && isValidDonation(incoming())
+        && incoming().createdAt == request.time
+        && (
+          (incoming().status == 'pending' && incoming().confirmedAt == null) ||
+          (incoming().status == 'confirmed' && incoming().confirmedAt == request.time)
+        );
+      allow update: if isValidId(donationId)
+        && isValidDonation(incoming())
+        && incoming().createdAt == existing().createdAt
+        && (
+          // Action: Verify / change donation status
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'confirmedAt'])
+            && (
+              (incoming().status == 'confirmed' && incoming().confirmedAt == request.time) ||
+              (incoming().status in ['pending', 'rejected'] && incoming().confirmedAt == null)
+            )
+          ) ||
+          // Action: Edit donor details from Admin Panel
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'donorName', 'amount', 'referenceId', 'orderId', 'message',
+            'dayNumber', 'isFirstDonor', 'proofImageUrl', 'dateLabel'
+          ])
+        );
+      allow delete: if isValidId(donationId);
+    }
+  }
+}

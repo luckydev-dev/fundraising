@@ -1,0 +1,6 @@
+{
+  "name": "60 Din Ka Safar",
+  "description": "Ek 60-day ₹25,000 community donation journey — live UPI QR payment, local persistence, leaderboard, first donor tribute, aur real-time admin dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

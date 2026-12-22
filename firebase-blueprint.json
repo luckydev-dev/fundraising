@@ -1,0 +1,286 @@
+{
+  "entities": {
+    "CampaignSettings": {
+      "title": "CampaignSettings",
+      "description": "Customizable settings for the 60-day donation journey, UPI details, YouPI-PG gateway config, copy, and first donor spotlight.",
+      "type": "object",
+      "properties": {
+        "upiId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 100,
+          "pattern": "^[a-zA-Z0-9.\\-_]+@[a-zA-Z0-9.\\-]+$",
+          "description": "Payee UPI ID (VPA) used to generate deep links and QR codes."
+        },
+        "payeeName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name shown inside UPI payment apps."
+        },
+        "upiNote": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Default payment note passed in the UPI link."
+        },
+        "creatorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Name of the journey creator."
+        },
+        "heroTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Main hero headline."
+        },
+        "heroSubtitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 320,
+          "description": "Supporting Hinglish subtitle under the hero headline."
+        },
+        "storyText": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1200,
+          "description": "Personal story explaining the 60-day goal."
+        },
+        "targetAmount": {
+          "type": "number",
+          "description": "Fundraising goal in INR (100 to 100000000)."
+        },
+        "totalDays": {
+          "type": "number",
+          "description": "Total duration of the journey in days (1 to 365)."
+        },
+        "startDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "ISO date YYYY-MM-DD when Day 1 started."
+        },
+        "quickAmounts": {
+          "type": "array",
+          "description": "Preset donation amount chips in INR (up to 8 numbers)."
+        },
+        "shareTemplate": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400,
+          "description": "Template string used for social sharing."
+        },
+        "thankYouNote": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "Thank you message displayed after a donor submits their payment reference."
+        },
+        "firstDonorTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Special honor title for the very first donor."
+        },
+        "firstDonorNote": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300,
+          "description": "Personal appreciation message for the first donor."
+        },
+        "showFirstDonorProof": {
+          "type": "boolean",
+          "description": "Whether to show the attached screenshot proof toggle for the first donor."
+        },
+        "offlineOffsetAmount": {
+          "type": "number",
+          "description": "Optional offline cash/bank offset amount in INR."
+        },
+        "paymentMode": {
+          "type": "string",
+          "enum": ["direct_upi", "youpi_pg"],
+          "description": "Payment mode: built-in Direct UPI SVG QR or external self-hosted YouPI-PG checkout script."
+        },
+        "youpiBaseUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240,
+          "description": "Optional HTTPS URL of a self-hosted YouPI-PG server."
+        },
+        "youpiMerchantKey": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160,
+          "description": "Public publishable YouPI-PG merchant key for data-youpi-key (never store secrets here)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "upiId",
+        "payeeName",
+        "upiNote",
+        "creatorName",
+        "heroTitle",
+        "heroSubtitle",
+        "storyText",
+        "targetAmount",
+        "totalDays",
+        "startDate",
+        "quickAmounts",
+        "shareTemplate",
+        "thankYouNote",
+        "firstDonorTitle",
+        "firstDonorNote",
+        "showFirstDonorProof",
+        "offlineOffsetAmount",
+        "updatedAt"
+      ]
+    },
+    "Donation": {
+      "title": "Donation",
+      "description": "A donor payment record submitted with UPI Reference ID / UTR and optional YouPI-PG orderId.",
+      "type": "object",
+      "properties": {
+        "donorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Supporter display name."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Donation amount in INR (1 to 10000000)."
+        },
+        "referenceId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "description": "UPI Transaction Reference / UTR number."
+        },
+        "orderId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64,
+          "description": "Unique checkout order ID passed as tr= in UPI URI or YouPI-PG session."
+        },
+        "message": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 280,
+          "description": "Optional encouragement note from the donor."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "confirmed", "rejected"],
+          "description": "Verification status managed from the Admin Panel."
+        },
+        "dayNumber": {
+          "type": "number",
+          "description": "Journey day number when the donation happened (1 to 365)."
+        },
+        "isFirstDonor": {
+          "type": "boolean",
+          "description": "Marks the special first donor (Vikrant Rajendra Sonawane)."
+        },
+        "proofImageUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300,
+          "description": "Optional local asset path for transaction proof."
+        },
+        "dateLabel": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40,
+          "description": "Human-friendly date label (e.g. 21 December)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "confirmedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when confirmed (or null while pending)."
+        }
+      },
+      "required": [
+        "donorName",
+        "amount",
+        "referenceId",
+        "message",
+        "status",
+        "dayNumber",
+        "isFirstDonor",
+        "proofImageUrl",
+        "dateLabel",
+        "createdAt",
+        "confirmedAt"
+      ]
+    },
+    "AdminAuthConfig": {
+      "title": "AdminAuthConfig",
+      "description": "Salted PBKDF2-SHA256 hash metadata for the /admin password gate (never stores plaintext password).",
+      "type": "object",
+      "properties": {
+        "passwordHash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 128,
+          "pattern": "^[a-f0-9]+$",
+          "description": "Hex-encoded PBKDF2-SHA256 derived key hash."
+        },
+        "salt": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]+$",
+          "description": "Hex-encoded random cryptographic salt."
+        },
+        "iterations": {
+          "type": "number",
+          "description": "PBKDF2 iteration count (50000 to 300000)."
+        },
+        "algorithm": {
+          "type": "string",
+          "enum": ["pbkdf2-sha256"],
+          "description": "Hashing algorithm identifier."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last password change."
+        }
+      },
+      "required": [
+        "passwordHash",
+        "salt",
+        "iterations",
+        "algorithm",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/CampaignSettings" },
+      "description": "Singleton campaign settings document at /settings/campaign."
+    },
+    "/donations/{donationId}": {
+      "schema": { "$ref": "#/entities/Donation" },
+      "description": "All donation submissions and confirmed leaderboard entries."
+    },
+    "/admin_auth/{docId}": {
+      "schema": { "$ref": "#/entities/AdminAuthConfig" },
+      "description": "Singleton hashed admin credential document at /admin_auth/config."
+    }
+  }
+}
