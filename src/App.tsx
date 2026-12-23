@@ -102,7 +102,7 @@ export default function App() {
     [progress.raisedAmount, progress.targetAmount]
   );
 
-  const { sorted: leaderboard, firstDonor, topDonor, hasNewTopDonor } = useMemo(
+  const { sorted: leaderboard, topDonor, hasNewTopDonor } = useMemo(
     () => getLeaderboardHighlights(donations),
     [donations]
   );
@@ -445,8 +445,6 @@ export default function App() {
             className="flex flex-col gap-5 animate-reveal"
           >
             <LeaderboardSection
-              settings={settings}
-              firstDonor={firstDonor}
               topDonor={topDonor}
               hasNewTopDonor={hasNewTopDonor}
               leaderboard={leaderboard}

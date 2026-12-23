@@ -1,22 +1,15 @@
 import React, { useMemo, useState } from 'react';
 import {
-  ChevronDown,
-  ChevronUp,
-  Image as ImageIcon,
   Medal,
   Search,
   Sparkles,
   TrendingUp,
 } from 'lucide-react';
-import type { CampaignSettings, DonationRecord } from '../types/donation';
-import { FIRST_DONOR_PROOF_IMAGE, formatInr } from '../utils/journeyMath';
-import { VOICE_SCRIPTS } from '../utils/voiceNarrator';
-import { CrownFirstIcon, DiyaFlameIcon, TrophyRayIcon } from './AnimatedIcons';
-import { VoiceButton } from './VoiceButton';
+import type { DonationRecord } from '../types/donation';
+import { formatInr } from '../utils/journeyMath';
+import { CrownFirstIcon, TrophyRayIcon } from './AnimatedIcons';
 
 interface LeaderboardSectionProps {
-  settings: CampaignSettings;
-  firstDonor: DonationRecord;
   topDonor: DonationRecord | null;
   hasNewTopDonor: boolean;
   leaderboard: DonationRecord[];
@@ -39,15 +32,11 @@ function getRankBadgeClass(rank: number): string {
 }
 
 export const LeaderboardSection: React.FC<LeaderboardSectionProps> = ({
-  settings,
-  firstDonor,
   topDonor,
   hasNewTopDonor,
   leaderboard,
   pendingCount,
 }) => {
-  const [showProof, setShowProof] = useState(false);
-  const [proofFailed, setProofFailed] = useState(false);
   const [query, setQuery] = useState('');
   const [sortMode, setSortMode] = useState<SortMode>('top');
 
@@ -88,7 +77,6 @@ export const LeaderboardSection: React.FC<LeaderboardSectionProps> = ({
   }, [leaderboard, rankedMap, query, sortMode]);
 
   const podiumTop3 = leaderboard.length >= 2 ? leaderboard.slice(0, 3) : [];
-  const proofSrc = firstDonor.proofImageUrl || FIRST_DONOR_PROOF_IMAGE;
 
   return (
     <section id="leaderboard" aria-labelledby="leaderboard-heading" className="flex flex-col gap-4">
@@ -120,131 +108,6 @@ export const LeaderboardSection: React.FC<LeaderboardSectionProps> = ({
           )}
         </div>
       </div>
-
-      {/* Ultra-Compact First Donor Tribute Ribbon (Vikrant Rajendra Sonawane) */}
-      <article
-        aria-label="First Donor Tribute"
-        data-testid="first-donor-card"
-        className={`relative overflow-hidden rounded-xl bg-[#131317] border ${
-          hasNewTopDonor ? 'border-[#C2185B]/45' : 'border-[#E5A93C]/35 surface-sheen-gold'
-        }`}
-      >
-        <div
-          aria-hidden="true"
-          className="h-px w-full bg-gradient-to-r from-transparent via-[#E5A93C]/65 to-transparent"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_48%_100%_at_95%_50%,rgba(194,24,91,0.13),transparent_70%)]"
-        />
-
-        <div className="relative px-3.5 py-2.5 sm:px-4 sm:py-2.5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
-            {/* Top/Left: compact avatar + full name + mobile amount */}
-            <div className="flex items-center gap-2.5 min-w-0 flex-1">
-              <div
-                aria-hidden="true"
-                className="w-8 h-8 rounded-full bg-[#C2185B] text-white flex items-center justify-center text-xs font-semibold shrink-0 ring-1 ring-[#E5A93C]/55"
-              >
-                {firstDonor.donorName.trim().charAt(0).toUpperCase() || 'V'}
-              </div>
-
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between sm:justify-start gap-2">
-                  <span className="text-xs sm:text-sm font-semibold text-[#F5F4F0] truncate">
-                    {firstDonor.donorName}
-                  </span>
-                  <span className="sm:hidden inline-flex items-center gap-1 font-mono text-sm font-semibold text-[#4ADE80] tabular-nums whitespace-nowrap shrink-0">
-                    + {formatInr(firstDonor.amount)}
-                  </span>
-                  <span className="hidden sm:inline-flex items-center gap-1 text-[10.5px] font-medium text-[#F2CA79] whitespace-nowrap shrink-0">
-                    <CrownFirstIcon className="text-[#E5A93C] shrink-0" size={11} />
-                    <span>First Donor</span>
-                  </span>
-                  <span className="hidden md:inline text-[#5E5D66] text-[10.5px]" aria-hidden="true">·</span>
-                  <span className="hidden md:inline text-[10.5px] text-[#9A99A3] whitespace-nowrap">
-                    {firstDonor.dateLabel || '21 December'}
-                  </span>
-                </div>
-                <p
-                  title={settings.firstDonorNote}
-                  className="hidden sm:block text-[11px] text-[#9A99A3] truncate leading-snug"
-                >
-                  {settings.firstDonorNote}
-                </p>
-                <div className="flex sm:hidden items-center gap-1.5 text-[10.5px] text-[#F2CA79] mt-0.5">
-                  <CrownFirstIcon className="text-[#E5A93C] shrink-0" size={11} />
-                  <span>First Donor</span>
-                  <span className="text-[#5E5D66]" aria-hidden="true">·</span>
-                  <span className="text-[#9A99A3]">{firstDonor.dateLabel || '21 December'}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Bottom/Right: desktop amount + compact Tribute & Proof actions */}
-            <div className="flex items-center justify-end sm:justify-end gap-2 sm:gap-2.5 shrink-0 pl-10 sm:pl-0">
-              <span className="hidden sm:inline-flex items-center gap-1 font-mono text-sm font-semibold text-[#4ADE80] tabular-nums whitespace-nowrap">
-                <DiyaFlameIcon className="text-[#E5A93C] shrink-0" size={12} />
-                + {formatInr(firstDonor.amount)}
-              </span>
-
-              <VoiceButton
-                compact
-                label="Tribute"
-                track={{
-                  id: 'first-donor-tribute',
-                  label: 'first donor tribute',
-                  text: VOICE_SCRIPTS.firstDonor(firstDonor.donorName, firstDonor.amount),
-                }}
-              />
-
-              {settings.showFirstDonorProof && (
-                <button
-                  type="button"
-                  onClick={() => setShowProof((v) => !v)}
-                  aria-expanded={showProof}
-                  className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.09] text-[11px] font-medium text-[#D0CFD7] hover:text-[#E5A93C] transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <ImageIcon className="w-3 h-3 text-[#E5A93C]" />
-                  <span>{showProof ? 'Hide' : 'Proof'}</span>
-                  {showProof ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-                </button>
-              )}
-            </div>
-          </div>
-
-          {settings.showFirstDonorProof && showProof && (
-            <div className="mt-2.5 pt-2.5 border-t border-white/[0.08] animate-reveal">
-              <div className="rounded-lg overflow-hidden border border-white/[0.1] bg-[#0B0B0E] max-w-xs">
-                {!proofFailed ? (
-                  <img
-                    src={proofSrc}
-                    alt={`${firstDonor.donorName} + ₹${firstDonor.amount} payment proof from ${firstDonor.dateLabel}`}
-                    referrerPolicy="no-referrer"
-                    onError={() => setProofFailed(true)}
-                    className="w-full h-auto block"
-                  />
-                ) : (
-                  <div className="p-3 flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <div className="w-7 h-7 rounded-full bg-[#C2185B] text-white flex items-center justify-center text-xs font-medium shrink-0">
-                        V
-                      </div>
-                      <div className="min-w-0">
-                        <div className="text-xs font-medium text-[#F5F4F0] truncate">{firstDonor.donorName}</div>
-                        <div className="text-[10.5px] text-[#A2A1AA]">{firstDonor.dateLabel}</div>
-                      </div>
-                    </div>
-                    <span className="font-mono text-xs font-semibold text-[#4ADE80] shrink-0">
-                      + {formatInr(firstDonor.amount)}
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-      </article>
 
       {/* Engaging Live Summary Metrics Strip */}
       <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
@@ -504,7 +367,7 @@ export const LeaderboardSection: React.FC<LeaderboardSectionProps> = ({
             <p className="inline-flex items-center justify-center gap-1.5 flex-wrap">
               <TrophyRayIcon size={13} className="text-[#E5A93C] shrink-0 inline" />
               <span>
-                <strong className="text-[#F2CA79] font-mono">{formatInr(firstDonor.amount + 1)}+</strong> support karke aap seedha <strong className="text-[#F2CA79]">#1 Champion</strong> aur podium par aa sakte ho!
+                <strong className="text-[#F2CA79] font-mono">{formatInr(Math.floor(highestAmount) + 1)}+</strong> support karke aap seedha <strong className="text-[#F2CA79]">#1 Champion</strong> aur podium par aa sakte ho!
               </span>
             </p>
           </div>
