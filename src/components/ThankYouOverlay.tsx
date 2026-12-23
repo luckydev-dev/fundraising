@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { PartyPopper, Volume2, VolumeX, X } from 'lucide-react';
+import { Volume2, VolumeX, X } from 'lucide-react';
 import { formatInr } from '../utils/journeyMath';
 import { VOICE_SCRIPTS } from '../utils/voiceNarrator';
 import {
@@ -183,16 +183,6 @@ export const ThankYouOverlay: React.FC<ThankYouOverlayProps> = ({
               style: 'Warm, genuinely grateful Indian voice speaking natural Hinglish, joyful and heartfelt studio clarity',
             }}
           />
-
-          <button
-            type="button"
-            onClick={() => playDonationCongoSound({ force: true })}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#4ADE80]/12 hover:bg-[#4ADE80]/20 border border-[#4ADE80]/35 text-[11.5px] font-medium text-[#86EFAC] transition-colors cursor-pointer"
-            title="Play celebration chime again"
-          >
-            <PartyPopper className="w-3.5 h-3.5" />
-            <span>Congo!</span>
-          </button>
 
           <button
             type="button"

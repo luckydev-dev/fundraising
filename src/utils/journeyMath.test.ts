@@ -229,6 +229,10 @@ test('parseQuickAmounts deduplicates, clamps, and falls back when empty', () => 
 
 test('formatInr and buildShareMessage format Indian currency and replace tokens', () => {
   assert.equal(formatInr(25000), '₹25,000');
+  assert.equal(formatInr(2.01), '₹2.01');
+  assert.equal(formatInr(1.99), '₹1.99');
+  assert.equal(formatInr(2), '₹2');
+  assert.equal(formatInr(2.01 + 1.99 + 2 + 1), '₹7');
   const today = new Date(2026, 11, 21);
   const settings = createDefaultSettings(today);
   const progress = calculateJourneyProgress(settings, [createFirstDonorRecord()], today);

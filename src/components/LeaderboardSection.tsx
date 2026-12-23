@@ -52,7 +52,7 @@ export const LeaderboardSection: React.FC<LeaderboardSectionProps> = ({
   const [sortMode, setSortMode] = useState<SortMode>('top');
 
   const totalConfirmedAmount = useMemo(
-    () => leaderboard.reduce((sum, d) => sum + d.amount, 0),
+    () => Math.round(leaderboard.reduce((sum, d) => sum + d.amount, 0) * 100) / 100,
     [leaderboard]
   );
   const highestAmount = useMemo(
@@ -266,7 +266,7 @@ export const LeaderboardSection: React.FC<LeaderboardSectionProps> = ({
             <span className="truncate">Beat #1 With</span>
           </p>
           <p className="font-mono text-base sm:text-lg font-semibold text-[#F5F4F0] tabular-nums mt-0.5 truncate">
-            {formatInr(highestAmount + 1)}+
+            {formatInr(Math.floor(highestAmount) + 1)}+
           </p>
         </div>
       </div>

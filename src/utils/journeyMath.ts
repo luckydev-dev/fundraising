@@ -143,11 +143,14 @@ export function calculateJourneyProgress(
   const dayProgressPct = Math.min(100, Math.round((currentDay / totalDays) * 100));
 
   const confirmed = donations.filter((d) => d.status === 'confirmed');
-  const confirmedSum = confirmed.reduce((sum, d) => sum + (Number.isFinite(d.amount) ? d.amount : 0), 0);
+  const confirmedSum =
+    Math.round(
+      confirmed.reduce((sum, d) => sum + (Number.isFinite(d.amount) ? d.amount : 0), 0) * 100
+    ) / 100;
   const offset = Number.isFinite(settings.offlineOffsetAmount) ? Math.max(0, settings.offlineOffsetAmount) : 0;
-  const raisedAmount = confirmedSum + offset;
+  const raisedAmount = Math.round((confirmedSum + offset) * 100) / 100;
   const targetAmount = Math.max(100, Number(settings.targetAmount) || 25000);
-  const remainingAmount = Math.max(0, targetAmount - raisedAmount);
+  const remainingAmount = Math.max(0, Math.round((targetAmount - raisedAmount) * 100) / 100);
   const raisedPct = Math.min(100, Number(((raisedAmount / targetAmount) * 100).toFixed(1)));
   const dailyRequiredPace =
     remainingAmount === 0 ? 0 : Math.ceil(remainingAmount / Math.max(1, daysLeft + 1));
@@ -193,11 +196,16 @@ export function buildMilestones(raisedAmount: number, targetAmount: number): Mil
 }
 
 /**
- * Formats INR currency cleanly without unnecessary decimals (e.g. ₹25,000, ₹101).
+ * Formats INR currency cleanly — keeps whole rupees crisp (₹2, ₹25,000)
+ * while preserving paise when present (₹2.01, ₹1.99).
  */
 export function formatInr(amount: number): string {
-  const safe = Number.isFinite(amount) ? Math.round(amount) : 0;
-  return `₹${safe.toLocaleString('en-IN')}`;
+  const safe = Number.isFinite(amount) ? Math.round(amount * 100) / 100 : 0;
+  const hasDecimals = Math.abs(safe - Math.round(safe)) > 0.001;
+  return `₹${safe.toLocaleString('en-IN', {
+    minimumFractionDigits: hasDecimals ? 2 : 0,
+    maximumFractionDigits: 2,
+  })}`;
 }
 
 /**
