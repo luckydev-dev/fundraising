@@ -167,6 +167,31 @@ test('sortLeaderboard ranks confirmed donations highest first and excludes pendi
   assert.equal(list[2].donorName, 'Vikrant Rajendra Sonawane');
 });
 
+test('sortLeaderboard merges repeat confirmed donations from the same donor into one entry', () => {
+  const base = createFirstDonorRecord();
+  const list = sortLeaderboard([
+    base,
+    { ...base, id: 'h1', donorName: 'HIMANSHU RAJ', amount: 1.99, dayNumber: 3, dateLabel: '22 December', isFirstDonor: false },
+    { ...base, id: 'h2', donorName: ' himanshu  raj ', amount: 7, dayNumber: 4, dateLabel: '23 December', isFirstDonor: false },
+    { ...base, id: 'p1', donorName: 'HIMANSHU RAJ', amount: 100, status: 'pending', isFirstDonor: false },
+  ]);
+  assert.equal(list.length, 2);
+  assert.equal(list[0].donorName, 'HIMANSHU RAJ');
+  assert.equal(list[0].amount, 8.99);
+  assert.equal(list[0].dayNumber, 4);
+  assert.equal(list[0].dateLabel, '23 December');
+
+  const today = new Date(2026, 11, 24);
+  const settings = createDefaultSettings(today);
+  const progress = calculateJourneyProgress(settings, [
+    base,
+    { ...base, id: 'h1', donorName: 'HIMANSHU RAJ', amount: 1.99, dayNumber: 3, isFirstDonor: false },
+    { ...base, id: 'h2', donorName: 'HIMANSHU RAJ', amount: 7, dayNumber: 4, isFirstDonor: false },
+  ], today);
+  assert.equal(progress.raisedAmount, 9.99);
+  assert.equal(progress.supporterCount, 2);
+});
+
 test('getLeaderboardHighlights detects when a confirmed donor overtakes the first donor', () => {
   const first = createFirstDonorRecord();
 

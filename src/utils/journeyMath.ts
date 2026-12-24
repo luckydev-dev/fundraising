@@ -155,6 +155,10 @@ export function calculateJourneyProgress(
   const dailyRequiredPace =
     remainingAmount === 0 ? 0 : Math.ceil(remainingAmount / Math.max(1, daysLeft + 1));
 
+  const uniqueSupporterKeys = new Set(
+    confirmed.map((d) => normalizeDonorKey(d.donorName))
+  );
+
   return {
     currentDay,
     totalDays,
@@ -165,7 +169,7 @@ export function calculateJourneyProgress(
     remainingAmount,
     raisedPct,
     dailyRequiredPace,
-    supporterCount: confirmed.length,
+    supporterCount: uniqueSupporterKeys.size,
   };
 }
 
@@ -334,18 +338,55 @@ export function mergeDonationsWithFirstDonor(firestoreDonations: DonationRecord[
   return [createFirstDonorRecord(), ...firestoreDonations];
 }
 
+function normalizeDonorKey(name: string): string {
+  return name.trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
 /**
- * Sorts confirmed donations for the Leaderboard (highest amount first, tie-break by first donor then day).
+ * Sorts confirmed donations for the Leaderboard, merging multiple confirmed donations
+ * from the same donor name into a single entry with their combined total.
  */
 export function sortLeaderboard(donations: DonationRecord[]): DonationRecord[] {
-  return donations
-    .filter((d) => d.status === 'confirmed')
-    .slice()
-    .sort((a, b) => {
-      if (b.amount !== a.amount) return b.amount - a.amount;
-      if (a.isFirstDonor !== b.isFirstDonor) return a.isFirstDonor ? -1 : 1;
-      return a.dayNumber - b.dayNumber;
+  const byDonor = new Map<string, DonationRecord>();
+
+  for (const d of donations) {
+    if (d.status !== 'confirmed') continue;
+    const key = normalizeDonorKey(d.donorName);
+    const existing = byDonor.get(key);
+    if (!existing) {
+      byDonor.set(key, {
+        ...d,
+        amount: Math.round((Number.isFinite(d.amount) ? d.amount : 0) * 100) / 100,
+      });
+      continue;
+    }
+
+    const nextAmount =
+      Math.round((existing.amount + (Number.isFinite(d.amount) ? d.amount : 0)) * 100) / 100;
+    const dIsNewer =
+      d.dayNumber > existing.dayNumber ||
+      (d.dayNumber === existing.dayNumber &&
+        ((d.createdAt as { seconds?: number } | null)?.seconds ?? 0) >=
+          ((existing.createdAt as { seconds?: number } | null)?.seconds ?? 0));
+
+    byDonor.set(key, {
+      ...existing,
+      id: existing.isFirstDonor ? existing.id : dIsNewer ? d.id : existing.id,
+      amount: nextAmount,
+      dayNumber: Math.max(existing.dayNumber, d.dayNumber),
+      dateLabel: dIsNewer ? d.dateLabel || existing.dateLabel : existing.dateLabel || d.dateLabel,
+      message: dIsNewer ? d.message || existing.message : existing.message || d.message,
+      isFirstDonor: existing.isFirstDonor || d.isFirstDonor,
+      proofImageUrl: existing.proofImageUrl || d.proofImageUrl,
+      createdAt: dIsNewer ? d.createdAt ?? existing.createdAt : existing.createdAt ?? d.createdAt,
     });
+  }
+
+  return Array.from(byDonor.values()).sort((a, b) => {
+    if (b.amount !== a.amount) return b.amount - a.amount;
+    if (a.isFirstDonor !== b.isFirstDonor) return a.isFirstDonor ? -1 : 1;
+    return a.dayNumber - b.dayNumber;
+  });
 }
 
 /**
